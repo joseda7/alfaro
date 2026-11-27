@@ -1,0 +1,15 @@
+{
+  "name": "alfaro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alfaro — Entrenando Paz t-shirt reservations via WhatsApp",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "html-minifier-terser": "^7.2.0"
+  }
+}

@@ -1,0 +1,1639 @@
+/* ==========================================================================
+   Alfaro — one-screen t-shirt reservation page
+   Layout: desktop/landscape tablet ≥ 900px = 3 columns; below = mobile layout.
+   ========================================================================== */
+
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #161616;
+  --ink-soft: #3a3936;
+  --muted: #6c6963;
+  --line: #e3dfd6;
+  --photo: #a6bccb; /* matches the mockup background while images load */
+  --wa: #12813f;
+  --wa-hover: #0e6b34;
+  --danger: #b3261e;
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Darumadrop One', system-ui, sans-serif;
+  --leaf: #2f7d32;
+  --festive: #8a5a00; /* warm gold: festive without reading as an error */
+
+  --radius-lg: 20px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --rail: 64px;
+  --aside: clamp(320px, 27vw, 390px);
+  --gutter: clamp(16px, 2.4vw, 40px);
+  --top: clamp(12px, 1.4vw, 22px); /* top edge of rail, shop and order (kept equal so their first rows line up) */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  transform: none;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--ink-soft);
+}
+
+.btn--primary.is-done {
+  background: var(--wa);
+}
+
+.btn--wa {
+  width: 100%;
+  gap: 8px;
+  padding: 0 14px;
+  background: var(--wa);
+  color: #fff;
+}
+
+.btn--wa:not(:disabled):hover {
+  background: var(--wa-hover);
+}
+
+.btn--wa svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.btn--ghost {
+  border: 1px solid var(--line);
+}
+
+.btn--ghost:hover {
+  border-color: var(--ink);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+.icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* ---------- App grid (desktop) ---------- */
+
+.app {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--aside);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rail shop order'
+    'rail shop info';
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------- Brand rail ---------- */
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--top) 0 var(--gutter);
+}
+
+.rail__mark img {
+  width: 32px;
+  height: 32px;
+}
+
+/* Rotated wordmark: the img is pinned to the box centre so it shares the
+   mark's centre line (a grid track would grow to the img width and push it
+   out of the rail). */
+.rail__letters {
+  position: relative;
+  width: 20px;
+  height: 94px;
+}
+
+.rail__letters img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 94px;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  opacity: 0.9;
+}
+
+.rail__copy {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- Shop ---------- */
+
+.shop {
+  grid-area: shop;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 24px);
+  min-height: 0;
+  padding: var(--top) var(--gutter) var(--gutter);
+}
+
+.shop__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.shop__title {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lang {
+  display: flex;
+  gap: 2px;
+}
+
+.lang__link {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.lang__link:hover {
+  color: var(--ink);
+}
+
+.lang__link[aria-current='page'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.shop__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  gap: var(--gutter);
+  min-height: 0;
+}
+
+/* ---------- Gallery ---------- */
+
+.gallery {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--photo);
+}
+
+.gallery__track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.gallery__track::-webkit-scrollbar {
+  display: none;
+}
+
+.gallery__slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.gallery__slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Hover zoom (mouse/trackpad only): app.js sets transform-origin to the cursor position and toggles
+   .is-zoomed. 2x keeps the 1200px mockups sharp at the sizes the gallery is shown. */
+@media (hover: hover) and (pointer: fine) {
+  .gallery__slide {
+    overflow: hidden; /* keep the enlarged photo inside its slide */
+    cursor: zoom-in;
+  }
+
+  .gallery__slide img {
+    transition: transform 0.25s var(--ease);
+  }
+
+  .gallery__slide.is-zoomed img {
+    transform: scale(2);
+  }
+}
+
+.gallery__nav {
+  position: absolute;
+  top: 50%;
+  margin-top: -20px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.gallery__nav:hover {
+  background: #fff;
+}
+
+.gallery__nav--prev {
+  left: 12px;
+}
+
+.gallery__nav--next {
+  right: 12px;
+}
+
+/* Design chips: each design's photo zoomed ~3x onto the chest print, so the animal reads even at 40px.
+   All mockups put the print in the same spot, so one focus point works for every design. */
+.gallery__chips {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.gallery__chip {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: var(--radius);
+  background: var(--photo);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  opacity: 0.8;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: opacity 0.2s, outline-color 0.2s;
+}
+
+.gallery__chip:hover {
+  opacity: 1;
+}
+
+.gallery__chip.is-active {
+  opacity: 1;
+  outline-color: var(--ink);
+}
+
+.gallery__chip:focus-visible {
+  outline: 2px dashed var(--ink);
+}
+
+.gallery__chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+  transform: scale(3);
+  transform-origin: 50% 48%;
+}
+
+/* ---------- Picker ---------- */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(14px, 2.6vh, 28px);
+  min-height: 0;
+  /* The picker clips overflow; this 8px bleed (padding cancelled by margin) keeps hover backgrounds
+     and selection rings at the edges visible without moving the content. */
+  margin-inline: -8px;
+  padding-inline: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.picker__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.picker__name {
+  font: 400 clamp(1.9rem, 3.2vw, 2.8rem) / 1.05 var(--font-display);
+}
+
+.picker__price {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+/* Price + bundle reminder, right-aligned; the name is taller, so this adds no height */
+.picker__pricing {
+  text-align: right;
+}
+
+.picker__deal {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--leaf);
+}
+
+/* Product features + delivery: compact wrapping row under the name and price */
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: calc(clamp(14px, 2.6vh, 28px) * -0.5) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.spec,
+.spec__tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spec svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.spec__tip {
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background-color 0.2s;
+}
+
+.spec__tip:hover,
+.spec__tip[aria-describedby]:focus-visible {
+  background: var(--line);
+}
+
+.spec .spec__info {
+  width: 14px;
+  height: 14px;
+}
+
+.spec__flags {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* Christmas alert: on desktop only above the WhatsApp button (the order panel is always visible);
+   on phones also in the specs list, since the order sheet is closed while browsing. */
+.spec--xmas {
+  display: none;
+  flex-basis: 100%;
+  align-items: flex-start;
+  color: var(--festive);
+}
+
+.spec--xmas svg,
+.order__xmas svg {
+  color: var(--festive);
+}
+
+.order__xmas {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--festive);
+}
+
+.order__xmas svg {
+  width: 15px;
+  height: 15px;
+}
+
+.spec .flag {
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  stroke: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Floating bubble for .spec__tip (positioned by app.js) */
+.tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.tooltip[hidden] {
+  display: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field__label {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__value {
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* Color swatches */
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+
+/* Padding must cover the 5px selection ring: the picker clips overflow, so less cuts the ring off */
+.swatch {
+  cursor: pointer;
+  padding: 6px;
+}
+
+.swatch__dot {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  transition: box-shadow 0.2s;
+}
+
+.swatch input:checked + .swatch__dot {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
+}
+
+.swatch input:focus-visible + .swatch__dot {
+  outline: 2px dashed var(--ink);
+  outline-offset: 1px;
+}
+
+/* Size chips */
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chip {
+  cursor: pointer;
+}
+
+.chip span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.chip:hover span {
+  border-color: var(--ink);
+}
+
+.chip input:checked + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+.chip input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Quantity stepper + add */
+.picker__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.picker__actions .btn {
+  flex: 1;
+  padding: 0 16px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.stepper__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  border-radius: 999px;
+}
+
+.stepper__btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.stepper__input {
+  width: 36px;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-weight: 500;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.stepper__input::-webkit-inner-spin-button,
+.stepper__input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepper--small .stepper__btn {
+  width: 32px;
+  height: 32px;
+}
+
+.stepper--small svg {
+  width: 16px;
+  height: 16px;
+}
+
+.stepper__value {
+  min-width: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- Order ---------- */
+
+.order {
+  grid-area: order;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--top) var(--gutter) 16px;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  outline: none;
+}
+
+.order__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.order__title {
+  font: 400 1.6rem/1.1 var(--font-display);
+}
+
+.order__count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.order__close {
+  display: none;
+  margin-left: auto;
+  align-self: center;
+}
+
+.order__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.order__empty {
+  flex: 1;
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.order__list:empty {
+  display: none;
+}
+
+.order__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.order__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.order__total strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.order__amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.order__was {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.order__nudge {
+  margin-bottom: -4px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--leaf);
+}
+
+.order__saving {
+  margin-top: -8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--leaf);
+}
+
+.order__note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.order__copy {
+  display: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  animation: line-in 0.3s var(--ease);
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.line__img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--photo);
+}
+
+.line__name {
+  font-weight: 500;
+}
+
+.line__meta,
+.line__price {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.line__price {
+  color: var(--ink);
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Info (purpose + story) ---------- */
+
+.info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px var(--gutter) var(--gutter);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.progress__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.progress__bar span {
+  display: block;
+  min-width: 6px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.progress__text {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.progress--large .progress__bar {
+  height: 10px;
+  border-radius: 5px;
+}
+
+.info__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.info__link svg {
+  transition: transform 0.2s var(--ease);
+}
+
+.info__link:hover svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Mobile bar + scrim (hidden on desktop) ---------- */
+
+.bar,
+.scrim {
+  display: none;
+}
+
+/* ---------- Dialogs ---------- */
+
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.2);
+}
+
+.dialog[open] {
+  animation: dialog-in 0.25s var(--ease);
+}
+
+.dialog::backdrop {
+  background: rgba(22, 22, 22, 0.45);
+}
+
+.dialog__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(24px, 4vw, 40px);
+}
+
+.dialog__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.dialog__title {
+  padding-right: 40px;
+  font: 400 clamp(1.5rem, 3.4vw, 2rem) / 1.15 var(--font-display);
+}
+
+/* Profile photo beside the intro paragraph */
+.dialog__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.dialog__photo {
+  flex: none;
+  width: clamp(64px, 14vw, 96px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 45% 12%;
+  border-radius: 50%;
+}
+
+.dialog__strong {
+  font-weight: 600;
+}
+
+.dialog__donate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.donate__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.donate__bank {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* IBAN + copy button in one pill, so it reads as a single "copy this" control */
+.donate__iban {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.donate__iban code {
+  min-width: 0;
+  font: 500 min(15px, 3.7vw) / 1.3 var(--font-sans); /* scales down on narrow phones to stay on one line */
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ink);
+  user-select: all;
+}
+
+.donate__copy {
+  flex: none;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 13px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+
+.donate__copy:hover {
+  background: var(--ink-soft);
+}
+
+.donate__meta {
+  font-size: 12px;
+}
+
+.dialog__embed {
+  display: block;
+  height: 352px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.dialog .btn--ghost {
+  align-self: flex-start;
+}
+
+/* Story dialog: the MONTAÑA illustration as background.
+   Text sits on a sky-coloured top (matched to the image's sky, so ink keeps ~11:1 contrast);
+   the illustration is pinned to the bottom, its top edge faded into that sky, and the content
+   leaves room below so the animals on the hill stay visible. */
+.dialog--story {
+  --sky: #b9d6e4;
+  background: linear-gradient(to bottom, #e3eff5, var(--sky) 55%);
+}
+
+.dialog--story .dialog__inner {
+  isolation: isolate;
+  /* Room for the scene below the content; the image starts behind the player/button rows,
+     whose right side sits on sky, so the hawk and the animals stay clear. */
+  padding-bottom: 31%;
+}
+
+.dialog--story .dialog__inner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  aspect-ratio: 16 / 9;
+  background: url('assets/images/montana.webp') center bottom / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%);
+  mask-image: linear-gradient(to bottom, transparent, #000 20%);
+}
+
+/* "Listen to the full album" link at the end of the story text (opens Spotify in a new tab) */
+.dialog__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.dialog__link svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Spotify's slim player (80px, its smallest size) so the scene isn't covered */
+.dialog--story .dialog__embed {
+  height: 80px;
+  border-radius: var(--radius);
+}
+
+.dialog--story .btn--ghost {
+  align-self: flex-end;
+}
+
+/* Illustrator credit: discreet white text on the illustration; a soft dark shadow keeps it
+   legible over the sky and the grass without needing a background chip */
+.dialog__credit {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  text-decoration: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+a.dialog__credit:hover {
+  text-decoration: underline;
+}
+
+.dialog__credit svg {
+  width: 12px;
+  height: 12px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* Controls on the sky: solid light surfaces instead of hairline borders */
+.dialog--story .dialog__close,
+.dialog--story .btn--ghost {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: transparent;
+}
+
+.dialog--story .dialog__close:hover,
+.dialog--story .btn--ghost:hover {
+  background: #fff;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  width: max-content; /* centred via left: 50%, so shrink-to-fit would cap it at half the screen */
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.25s, transform 0.25s var(--ease);
+}
+
+/* Optional second line (bundle nudge) */
+.toast__note {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9fe0b2;
+}
+
+.toast.has-note {
+  border-radius: 16px;
+  text-align: center;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Short desktop screens
+   ========================================================================== */
+
+@media (min-width: 900px) and (max-height: 720px) {
+  .dialog__embed {
+    height: 152px;
+  }
+}
+
+/* ==========================================================================
+   Mobile + portrait tablet
+   ========================================================================== */
+
+@media (max-width: 899px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'rail'
+      'shop'
+      'info'
+      'bar';
+  }
+
+  /* Brand rail becomes a top bar */
+  .rail {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 56px;
+    padding: 0 16px;
+    border-right: 0;
+  }
+
+  .rail__mark img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .rail__letters {
+    width: auto;
+    height: auto;
+  }
+
+  .rail__letters img {
+    position: static;
+    width: 76px;
+    transform: none;
+  }
+
+  .rail__copy {
+    display: none;
+  }
+
+  /* Language switch sits at the right of the top bar */
+  .shop {
+    gap: 12px;
+    padding: 0 16px 12px;
+  }
+
+  .shop__top {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    height: 56px;
+  }
+
+  .shop__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .shop__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gallery {
+    flex: 1 1 auto;
+    min-height: 140px;
+    border-radius: var(--radius);
+  }
+
+  .gallery__chips {
+    bottom: 10px;
+  }
+
+  .gallery__chip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .picker {
+    flex: none;
+    gap: 12px;
+    overflow: visible;
+  }
+
+  .picker__name {
+    font-size: 1.7rem;
+  }
+
+  /* Narrow dialog: text wraps taller, so leave more room for the scene to keep the hawk clear of the button */
+  .dialog--story .dialog__inner {
+    padding-bottom: 46%;
+  }
+
+  .specs {
+    gap: 4px 12px;
+    margin-top: -4px;
+    font-size: 12px;
+  }
+
+  .spec--xmas {
+    display: inline-flex;
+  }
+
+  .field__label {
+    margin-bottom: 8px;
+  }
+
+  .swatch__dot {
+    width: 28px;
+    height: 28px;
+  }
+
+  .chip span {
+    height: 40px;
+  }
+
+  .stepper__btn {
+    height: 44px;
+  }
+
+  /* Info: compact strip above the order bar */
+  .info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    row-gap: 0;
+    padding: 10px 16px 4px;
+    border-left: 0;
+  }
+
+  .progress {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .progress .progress__bar {
+    flex: 1;
+  }
+
+  .progress__text {
+    white-space: nowrap;
+  }
+
+  .info__link {
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .info__link svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Order bar */
+  .bar {
+    grid-area: bar;
+    display: block;
+    padding: 6px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+
+  .bar__btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 20px 0 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  .bar__badge {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 14px;
+  }
+
+  .bar__btn.has-items .bar__badge {
+    background: var(--wa);
+  }
+
+  .bar__total {
+    margin-left: auto;
+  }
+
+  /* Order becomes a bottom sheet */
+  .order {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    max-height: 88dvh;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
+    transform: translateY(105%);
+    visibility: hidden;
+    transition: transform 0.3s var(--ease), visibility 0s 0.3s;
+  }
+
+  .sheet-open .order {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.3s var(--ease);
+  }
+
+  .order__close {
+    display: inline-grid;
+  }
+
+  .order__list {
+    flex: 0 1 auto;
+  }
+
+  .order__empty {
+    flex: none;
+  }
+
+  .order__copy {
+    display: block;
+    text-align: center;
+  }
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    background: rgba(22, 22, 22, 0.4);
+  }
+
+  .scrim[hidden] {
+    display: none;
+  }
+
+  .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .dialog__embed {
+    height: 152px;
+  }
+}
+
+/* Portrait tablets */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 960px) {
+  .shop {
+    padding: 0 24px 16px;
+  }
+}
+
+/* Phones in landscape: gallery and picker side by side */
+@media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
+  .rail {
+    height: 44px;
+  }
+
+  .shop__top {
+    height: 44px;
+  }
+
+  .shop__body {
+    flex-direction: row;
+  }
+
+  .gallery {
+    flex: 0 0 42%;
+    min-height: 0;
+  }
+
+  .picker {
+    flex: 1;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .picker__name {
+    font-size: 1.35rem;
+  }
+
+  /* No room for the feature/delivery row here; it returns in portrait */
+  .specs {
+    display: none;
+  }
+}
+
+/* Short phones (iPhone SE size and below, and landscape): drop the progress strip to keep everything on screen */
+@media (max-width: 899px) and (max-height: 700px) {
+  .info {
+    padding-top: 2px;
+  }
+
+  .info .progress {
+    display: none;
+  }
+
+  .gallery {
+    min-height: 100px;
+  }
+
+  .gallery__chips {
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .gallery__chip {
+    width: 40px;
+    height: 40px;
+  }
+
+  .picker,
+  .shop__body {
+    gap: 8px;
+  }
+
+  .field__label {
+    margin-bottom: 4px;
+  }
+}
+
+/* ==========================================================================
+   Motion preferences
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
