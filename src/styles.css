@@ -339,7 +339,7 @@ svg {
 .shop__legal {
   position: absolute;
   right: var(--gutter);
-  bottom: calc((var(--gutter) - 17px) / 2);
+  bottom: calc((var(--gutter) - 20px) / 2);
 }
 
 .shop__top {
@@ -1208,10 +1208,42 @@ svg {
   transition: transform 0.2s var(--ease);
 }
 
-/* Small "Legal notice & privacy" link: bottom-right of the shop on desktop, in the info strip on phones */
+/* Spotify icon + "Legal & privacy" link (bottom of the shop on desktop, info strip on phones) */
 .shop__legal,
 .info__legal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   align-self: flex-start;
+}
+
+.spotify-link {
+  display: flex;
+  color: var(--muted);
+}
+
+.spotify-link svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.spotify-link:hover {
+  color: var(--ink);
+}
+
+/* Soft vertical separator between the icon and the legal link */
+.spotify-link::after {
+  content: '';
+  align-self: center;
+  width: 1px;
+  height: 14px;
+  margin-left: 12px;
+  background: var(--line);
+}
+
+.legal-link {
   padding: 0;
   border: 0;
   background: none;
@@ -1222,8 +1254,7 @@ svg {
   cursor: pointer;
 }
 
-.shop__legal:hover,
-.info__legal:hover {
+.legal-link:hover {
   color: var(--ink);
 }
 
@@ -1265,8 +1296,14 @@ svg {
   border-top: 1px solid var(--line);
 }
 
-.info__link:hover svg {
+.info__link:hover svg,
+.info__progress:hover + .info__link svg {
   transform: translateX(3px);
+}
+
+/* The progress block opens "Where does your money go?" too, and hovering it moves that link's arrow */
+.info__progress {
+  cursor: pointer;
 }
 
 /* ---------- Mobile bar + scrim (hidden on desktop) ---------- */
@@ -1310,6 +1347,11 @@ svg {
   position: absolute;
   top: 12px;
   right: 12px;
+}
+
+/* Keyboard focus ring drawn inside the button, so the dialog's scroll area can't cut it off */
+.dialog__close:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Desktop: the content scrolls inside the card, so the scrollbar sits inset from the rounded edge
@@ -1392,6 +1434,15 @@ svg {
   color: var(--muted);
 }
 
+.goal__label {
+  font-size: 13px;
+}
+
+/* "para diciembre de 2027" wraps as one piece, never leaving "2027" alone on a line */
+.goal__of {
+  white-space: nowrap;
+}
+
 .goal__amount strong {
   margin-right: 4px;
   font: 400 1.9rem/1 var(--font-display);
@@ -1424,6 +1475,7 @@ svg {
   gap: 6px;
   padding: 4px;
   font-size: 14px;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -1768,6 +1820,7 @@ a.dialog__credit:hover {
 
   /* Language switch sits at the right of the top bar */
   .shop {
+    position: static; /* so .shop__top is placed against .app (the top bar), not the shop */
     gap: 12px;
     padding: 0 16px 12px;
   }

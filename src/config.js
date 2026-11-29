@@ -49,7 +49,7 @@ export const CONFIG = {
   // satispay / iban: shown with a "Copy" button; holder is the bank account name (EU banks check it).
   donation: {
     revolutUrl: 'https://revolut.me/alejanq1nu',
-    paypalUrl: '', // TODO: add the paypal.me link; the "Donate with PayPal" button appears once set
+    paypalUrl: 'https://www.paypal.me/AlejandroAlcaraz294',
     satispay: '@aalcarazzapat94',
     iban: 'LT18 3250 0255 8064 1186',
     holder: 'Alejandro Alcaraz',
@@ -64,6 +64,8 @@ export const CONFIG = {
   illustrator: { name: 'Juan Martínez Tirado', url: 'https://www.juanmartineztirado.com/' },
 
   spotifyAlbumUrl: 'https://open.spotify.com/album/1FMl3EYA8CdnGkScC1t0BD',
+  // Spotify icon next to the "Legal & privacy" link. Empty = no icon.
+  spotifyArtistUrl: 'https://open.spotify.com/artist/0nkrxajl6AFLsSWOAxo6Ye',
   // Player in the story dialog: the single track «MONTAÑA» (fits Spotify's slim 80px player cleanly).
   // theme=0 = Spotify's dark player, which stands out on the sky-blue dialog (the default takes the album's blue).
   spotifyEmbedUrl: 'https://open.spotify.com/embed/track/2pE7Z4ip9obeA3posc1Guk?utm_source=generator&theme=0',

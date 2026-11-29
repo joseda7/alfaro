@@ -84,16 +84,16 @@
           <!-- Product features + delivery. Tooltip text lives in hidden spans (read via aria-describedby) and is shown by app.js. -->
           <ul class="specs" aria-label="{{specsLabel}}">
             <li class="spec">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>
-              {{specDtg}}
-            </li>
-            <li class="spec">
               <button class="spec__tip" type="button" aria-describedby="tipOrganic">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-9 5-15 15-15 0 10-5 15-14 15zM5 20c3-5 6-8 10-10"/></svg>
                 {{specOrganic}}
                 <svg class="spec__info" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.5"/></svg>
               </button>
               <span id="tipOrganic" hidden>{{specOrganicTip}}</span>
+            </li>
+            <li class="spec">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>
+              {{specDtg}}
             </li>
             <li class="spec">
               <button class="spec__tip" type="button" aria-describedby="tipShipping">
@@ -143,7 +143,7 @@
         </form>
       </div>
       <!-- Desktop: legal link in the bottom-right corner of the shop (phones use the one in the info strip) -->
-      <button class="shop__legal" type="button" data-dialog="legalDialog">{{legalLink}}</button>
+      <div class="shop__legal">{{{spotifyLink}}}<button class="legal-link" type="button" data-dialog="legalDialog">{{legalLink}}</button></div>
     </main>
 
     <!-- Order summary: right column on desktop, bottom sheet on mobile -->
@@ -184,7 +184,9 @@
 
     <!-- Purpose and story -->
     <section class="info" aria-label="Alfaro">
-      <div class="progress">
+      <!-- Clicking the progress opens the same dialog as the button right after it (which keyboard users reach directly).
+           tabindex="-1": takes focus on click (not on Tab), so the dialog opens without a focus ring, like from the button. -->
+      <div class="progress info__progress" data-dialog="impactDialog" tabindex="-1">
         <div class="progress__bar" role="progressbar" aria-label="{{impactTitle}}" aria-valuemin="0" aria-valuemax="{{goal}}" aria-valuenow="{{raised}}" aria-valuetext="{{progressText}}" style="--p:{{progressPercent}}">
           <span></span>
           <img class="progress__icon" src="{{base}}assets/images/ocelote_30x30.webp" width="30" height="30" alt="">
@@ -194,7 +196,7 @@
       <!-- No whitespace between text and icon: on phones a text arrow is glued to the last word -->
       <button class="info__link" type="button" data-dialog="impactDialog">{{impactTitle}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <button class="info__link" type="button" data-dialog="storyDialog">{{storyTitle}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <button class="info__legal" type="button" data-dialog="legalDialog">{{legalLink}}</button>
+      <div class="info__legal">{{{spotifyLink}}}<button class="legal-link" type="button" data-dialog="legalDialog">{{legalLink}}</button></div>
     </section>
 
     <!-- Mobile order bar -->
@@ -224,7 +226,7 @@
 
       <!-- Progress card: the proof of the story -->
       <div class="goal">
-        <p class="goal__amount"><strong>{{impactRaised}}</strong> {{impactOf}}</p>
+        <p class="goal__amount"><span class="goal__label">{{impactLabel}}</span> <strong>{{impactRaised}}</strong> <span class="goal__of">{{impactOf}}</span></p>
         <div class="progress progress--large">
           <div class="progress__bar" aria-hidden="true" style="--p:{{progressPercent}}">
             <span></span>
