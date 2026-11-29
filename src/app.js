@@ -15,6 +15,15 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+// Analytics event (GoatCounter, cookie-free). No-op when GoatCounter isn't configured or is blocked.
+const trackEvent = (name, detail = '') => {
+  try {
+    window.goatcounter?.count?.({ path: name, title: String(detail), event: true });
+  } catch {
+    /* analytics must never break the shop */
+  }
+};
+
 const money = (amount) =>
   new Intl.NumberFormat(language.locale, {
     style: 'currency',
@@ -133,7 +142,12 @@ function selectColor(id) {
   });
 }
 
-chips.forEach((chip) => chip.addEventListener('click', () => selectProduct(chip.dataset.product)));
+chips.forEach((chip) =>
+  chip.addEventListener('click', () => {
+    selectProduct(chip.dataset.product);
+    trackEvent('design-view', chip.dataset.product);
+  }),
+);
 
 function setQty(value) {
   const qty = Math.min(CONFIG.maxQuantity, Math.max(1, parseInt(value, 10) || 1));
@@ -247,6 +261,101 @@ slides.forEach((slide) => {
   slide.addEventListener('pointerleave', resetZoom);
 });
 
+/* ---------- Full-screen photo viewer (touch devices) ----------
+   Opened by tapping the photo or the expand button. Tap toggles 1x / 2.5x around the tapped point,
+   the zoomed photo pans with native scrolling, a horizontal swipe (when not zoomed) changes design.
+   The phone's back gesture closes it (a history entry is added while it's open). */
+
+const viewer = $('#viewer');
+const viewerStage = $('#viewerStage');
+const viewerImg = $('#viewerImg');
+const VIEWER_ZOOM = 2.5;
+let viewerIndex = 0;
+
+function showInViewer(index) {
+  const count = CONFIG.products.length;
+  viewerIndex = (index + count) % count;
+  const product = CONFIG.products[viewerIndex];
+  viewerStage.classList.remove('is-zoomed');
+  viewerImg.style.width = '';
+  viewerImg.src = base + productImage(product.id, state.color);
+  viewerImg.alt = `${product.name} — ${colorName(state.color)}`;
+  $('#viewerName').textContent = product.name;
+}
+
+function openViewer() {
+  showInViewer(CONFIG.products.findIndex((p) => p.id === state.product));
+  viewer.showModal();
+  history.pushState({ alfaroViewer: true }, '');
+  trackEvent('viewer-open', state.product);
+}
+
+$('#openViewer').addEventListener('click', openViewer);
+slides.forEach((slide) =>
+  slide.addEventListener('click', () => {
+    if (!finePointer.matches) openViewer(); // desktop keeps the hover zoom
+  }),
+);
+
+$$('[data-viewer-step]').forEach((btn) =>
+  btn.addEventListener('click', () => showInViewer(viewerIndex + Number(btn.dataset.viewerStep))),
+);
+
+// Tap: zoom in around the tapped point, or back out.
+let swipeStart = null;
+viewerStage.addEventListener('click', (event) => {
+  if (swipeStart?.moved) return; // the tap ended a swipe or a pan
+  if (viewerStage.classList.contains('is-zoomed')) {
+    viewerStage.classList.remove('is-zoomed');
+    viewerImg.style.width = '';
+    return;
+  }
+  const box = viewerImg.getBoundingClientRect();
+  const fx = (event.clientX - box.left) / box.width;
+  const fy = (event.clientY - box.top) / box.height;
+  viewerStage.classList.add('is-zoomed');
+  viewerImg.style.width = `${box.width * VIEWER_ZOOM}px`;
+  // Centre the tapped spot in the screen.
+  viewerStage.scrollLeft = fx * viewerImg.offsetWidth - viewerStage.clientWidth / 2;
+  viewerStage.scrollTop = fy * viewerImg.offsetHeight - viewerStage.clientHeight / 2;
+});
+
+// Swipe between designs (only when not zoomed; zoomed, dragging pans the photo).
+viewerStage.addEventListener(
+  'touchstart',
+  (event) => {
+    const touch = event.touches[0];
+    swipeStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, moved: false } : null;
+  },
+  { passive: true },
+);
+viewerStage.addEventListener(
+  'touchmove',
+  (event) => {
+    if (!swipeStart) return;
+    const touch = event.touches[0];
+    if (Math.abs(touch.clientX - swipeStart.x) > 10 || Math.abs(touch.clientY - swipeStart.y) > 10) swipeStart.moved = true;
+  },
+  { passive: true },
+);
+viewerStage.addEventListener('touchend', (event) => {
+  if (!swipeStart || viewerStage.classList.contains('is-zoomed')) return;
+  const dx = event.changedTouches[0].clientX - swipeStart.x;
+  const dy = event.changedTouches[0].clientY - swipeStart.y;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) showInViewer(viewerIndex + (dx < 0 ? 1 : -1));
+  setTimeout(() => (swipeStart = null), 0); // let the click handler see "moved" first
+});
+
+// On close: keep the page on the design the visitor ended on, and drop our history entry.
+viewer.addEventListener('close', () => {
+  const product = CONFIG.products[viewerIndex];
+  if (product.id !== state.product) selectProduct(product.id);
+  if (history.state?.alfaroViewer) history.back();
+});
+window.addEventListener('popstate', () => {
+  if (viewer.open) viewer.close();
+});
+
 // Keep the current slide in view when the layout changes size.
 window.addEventListener('resize', () => {
   const index = CONFIG.products.findIndex((p) => p.id === state.product);
@@ -263,6 +372,8 @@ function addToOrder(item) {
   else state.order.push(item);
   saveOrder();
   renderOrder();
+  setSent(false);
+  trackEvent('add-to-order', `${item.qty}× ${item.product} · ${item.color} · ${item.size}`);
 }
 
 function changeLine(index, delta) {
@@ -272,6 +383,7 @@ function changeLine(index, delta) {
   if (line.qty <= 0) state.order.splice(index, 1);
   saveOrder();
   renderOrder();
+  setSent(false);
   // Keep keyboard focus inside the list after re-rendering.
   const buttons = $$('.line', orderList)[Math.min(index, state.order.length - 1)];
   const target = buttons && $(delta > 0 ? '[data-delta="1"]' : '[data-delta="-1"]', buttons);
@@ -354,11 +466,32 @@ function whatsappMessage() {
     ...state.order.map((line) => `• ${lineLabel(line)}`),
     '',
     t(bundle ? 'waTotalBundle' : 'waTotal', vars),
+    '',
+    // Blanks for the buyer to fill in before sending, so each order arrives with who and where.
+    t('waName'),
+    t('waCity'),
   ].join('\n');
 }
 
+// After sending: a thank-you note in the order panel (seen when the visitor comes back from WhatsApp),
+// with the option to empty the order. Any change to the order hides it again.
+const sentNote = $('#orderSent');
+const setSent = (sent) => {
+  sentNote.hidden = !sent;
+  orderPanel.classList.toggle('is-sent', sent);
+};
+
+$('#newOrder').addEventListener('click', () => {
+  state.order = [];
+  saveOrder();
+  renderOrder();
+  setSent(false);
+});
+
 $('#sendBtn').addEventListener('click', () => {
   if (!state.order.length) return;
+  trackEvent('whatsapp-send', itemsLabel(totalItems()));
+  setSent(true);
   const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(whatsappMessage())}`;
   // Open WhatsApp in a new tab so the shop (and the order) stays open here. Not using the 'noopener'
   // feature: with it window.open() always returns null, which would look like a blocked popup.
@@ -399,11 +532,13 @@ $$('[data-dialog]').forEach((btn) =>
       frame.removeAttribute('data-src');
     });
     dialog.showModal();
+    trackEvent('open-' + dialog.id); // open-impactDialog / open-storyDialog
   }),
 );
 
 $$('dialog').forEach((dialog) => {
-  $('[data-close]', dialog).addEventListener('click', () => dialog.close());
+  // ✕ and any other [data-close] button (e.g. "Choose your t-shirt", which returns to the shop)
+  $$('[data-close]', dialog).forEach((btn) => btn.addEventListener('click', () => dialog.close()));
   // Close when clicking the backdrop.
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
@@ -485,6 +620,10 @@ document.addEventListener('keydown', (event) => {
 });
 window.addEventListener('resize', hideTip);
 document.addEventListener('scroll', hideTip, { capture: true, passive: true });
+
+$$('.dialog__donate').forEach((details) =>
+  details.addEventListener('toggle', () => details.open && trackEvent('donate-open')),
+);
 
 /* ---------- Copy IBAN ---------- */
 

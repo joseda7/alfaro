@@ -3,6 +3,49 @@
    Layout: desktop/landscape tablet ≥ 900px = 3 columns; below = mobile layout.
    ========================================================================== */
 
+/* Self-hosted fonts (from Google Fonts, SIL Open Font License). Hosting them here means no visitor
+   IP address is sent to Google. Inter is a variable font: one file covers weights 400–600.
+   unicode-range splits basic Latin from extended Latin so most visitors download only one file. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('assets/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('assets/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Darumadrop One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/darumadrop-one-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Darumadrop One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/darumadrop-one-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --bg: #f6f4ef;
   --surface: #ffffff;
@@ -289,6 +332,14 @@ svg {
   gap: clamp(12px, 2vh, 24px);
   min-height: 0;
   padding: var(--top) var(--gutter) var(--gutter);
+  position: relative;
+}
+
+/* Desktop legal link: sits in the shop's bottom margin, right-aligned under the picker (takes no layout space) */
+.shop__legal {
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc((var(--gutter) - 17px) / 2);
 }
 
 .shop__top {
@@ -391,6 +442,129 @@ svg {
   .gallery__slide.is-zoomed img {
     transform: scale(2);
   }
+}
+
+/* Expand button (touch devices only): opens the full-screen viewer */
+.gallery__expand {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: none;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.gallery__expand svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .gallery__expand {
+    display: inline-grid;
+  }
+
+  .gallery__slide {
+    cursor: zoom-in;
+  }
+}
+
+/* ---------- Full-screen photo viewer ---------- */
+
+.viewer {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #101010;
+  color: #fff;
+}
+
+.viewer::backdrop {
+  background: #101010;
+}
+
+/* The stage scrolls when zoomed (native panning); the photo is centred while it fits */
+.viewer__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: zoom-in;
+  scrollbar-width: none;
+}
+
+.viewer__stage::-webkit-scrollbar {
+  display: none;
+}
+
+.viewer__img {
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.viewer__stage.is-zoomed {
+  display: block;
+  place-items: start; /* centring would push the enlarged photo out of the scrollable area */
+  cursor: zoom-out;
+}
+
+.viewer__stage.is-zoomed .viewer__img {
+  max-width: none;
+  max-height: none;
+  height: auto;
+}
+
+.viewer__close,
+.viewer__nav {
+  position: absolute;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+}
+
+.viewer__close {
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+}
+
+.viewer__nav {
+  top: 50%;
+  margin-top: -20px;
+}
+
+.viewer__nav--prev {
+  left: 12px;
+}
+
+.viewer__nav--next {
+  right: 12px;
+}
+
+/* Arrows hide while zoomed so they don't cover the photo */
+.viewer__stage.is-zoomed ~ .viewer__nav {
+  display: none;
+}
+
+.viewer__caption {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .gallery__nav {
@@ -853,6 +1027,39 @@ svg {
   color: var(--muted);
 }
 
+/* Thank-you after "Send", for when the visitor comes back from WhatsApp */
+.order__sent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: #e8f3ec;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.order__sent[hidden] {
+  display: none;
+}
+
+.order__sent strong {
+  color: var(--wa);
+}
+
+.order__new {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .order__nudge {
   margin-bottom: -4px;
   font-size: 12px;
@@ -945,15 +1152,30 @@ svg {
 }
 
 .progress__bar {
+  --icon: 24px;
+  position: relative;
   height: 6px;
+  margin: 9px 0; /* room for the icon, which is taller than the bar */
   border-radius: 3px;
   background: var(--line);
-  overflow: hidden;
 }
 
+/* Ocelot head riding the tip of the fill. --p is the % reached (set inline); the track is
+   shortened by the icon width so at 100% the icon ends exactly at the end of the bar. */
+.progress__icon {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - var(--icon)) * var(--p) / 100);
+  width: var(--icon);
+  height: var(--icon);
+  transform: translateY(-50%);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+
+/* Fill ends exactly under the centre of the icon, at the same position the icon uses below */
 .progress__bar span {
   display: block;
-  min-width: 6px;
+  width: calc((100% - var(--icon)) * var(--p) / 100 + var(--icon) / 2);
   height: 100%;
   border-radius: 3px;
   background: var(--ink);
@@ -965,7 +1187,9 @@ svg {
 }
 
 .progress--large .progress__bar {
+  --icon: 30px;
   height: 10px;
+  margin: 10px 0;
   border-radius: 5px;
 }
 
@@ -982,6 +1206,63 @@ svg {
 
 .info__link svg {
   transition: transform 0.2s var(--ease);
+}
+
+/* Small "Legal notice & privacy" link: bottom-right of the shop on desktop, in the info strip on phones */
+.shop__legal,
+.info__legal {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.shop__legal:hover,
+.info__legal:hover {
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .info__legal {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .shop__legal {
+    display: none;
+  }
+
+  .info__legal {
+    padding: 4px 0;
+  }
+}
+
+/* Legal popup: plain, readable long-form text */
+.legal__section h3 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legal__section p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.legal__section p + p {
+  margin-top: 8px;
+}
+
+.legal__section + .legal__section {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 .info__link:hover svg {
@@ -1031,75 +1312,233 @@ svg {
   right: 12px;
 }
 
+/* Desktop: the content scrolls inside the card, so the scrollbar sits inset from the rounded edge
+   (not on the dialog's outer border). The margins are taken off the padding so the layout is unchanged.
+   The story dialog is left out: it doesn't scroll and its illustration must touch the edges. */
+@media (min-width: 900px) {
+  .dialog:not(.dialog--story) {
+    --pad: clamp(24px, 4vw, 40px);
+    overflow: hidden;
+  }
+
+  .dialog:not(.dialog--story) .dialog__inner {
+    max-height: calc(100dvh - 32px - 24px);
+    margin: 12px 8px 12px 0;
+    padding: calc(var(--pad) - 12px) calc(var(--pad) - 8px) calc(var(--pad) - 12px) var(--pad);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  .dialog:not(.dialog--story) .dialog__close {
+    top: 0;
+    right: 4px;
+  }
+}
+
 .dialog__title {
   padding-right: 40px;
   font: 400 clamp(1.5rem, 3.4vw, 2rem) / 1.15 var(--font-display);
 }
 
-/* Profile photo beside the intro paragraph */
-.dialog__intro {
+/* "Where does your money go?": author caption → story → progress card → shop button → donations */
+.author {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
 }
 
-.dialog__photo {
+.author__photo {
   flex: none;
-  width: clamp(64px, 14vw, 96px);
-  height: auto;
-  aspect-ratio: 1;
+  width: 56px;
+  height: 56px;
   object-fit: cover;
   object-position: 45% 12%;
   border-radius: 50%;
 }
 
-.dialog__strong {
-  font-weight: 600;
-}
-
-.dialog__donate {
+.author__name {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.author__name span {
+  font-size: 13px;
+  font-weight: 400;
   color: var(--muted);
 }
 
-.donate__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.dialog__story {
+  line-height: 1.6;
+  color: var(--ink-soft);
 }
 
-.donate__bank {
+.dialog__story p + p {
+  margin-top: 10px;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px 12px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.goal__amount {
+  color: var(--muted);
+}
+
+.goal__amount strong {
+  margin-right: 4px;
+  font: 400 1.9rem/1 var(--font-display);
+  color: var(--ink);
+}
+
+.goal .progress {
+  margin: 0;
+}
+
+.goal__date {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dialog__cta {
+  width: 100%;
+}
+
+/* Donations: collapsed behind one line (native <details>, keyboard and screen-reader friendly) */
+.dialog__donate {
+  margin-top: -4px;
+  color: var(--muted);
+}
+
+.dialog__donate summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dialog__donate summary::-webkit-details-marker {
+  display: none;
+}
+
+.dialog__donate summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.dialog__donate[open] summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.donate__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Payment-link buttons: two equal columns, stacking only if the labels don't fit */
+.donate__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.donate__buttons .btn {
+  flex: 1 1 160px;
+  gap: 6px;
+}
+
+.donate__buttons .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.donate__buttons .btn--ghost {
+  color: var(--ink); /* the section text is muted; the button must not look disabled */
+}
+
+.donate__fields {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  min-width: 0;
 }
 
-/* IBAN + copy button in one pill, so it reads as a single "copy this" control */
-.donate__iban {
+/* Label + value + copy button in one pill, so it reads as a single "copy this" control */
+.donate__field {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 6px 6px 14px;
+  gap: 10px;
+  padding: 5px 5px 5px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg);
 }
 
-.donate__iban code {
+.donate__label {
+  flex: none;
+  width: 58px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.donate__field code {
+  flex: 1;
   min-width: 0;
-  font: 500 min(15px, 3.7vw) / 1.3 var(--font-sans); /* scales down on narrow phones to stay on one line */
+  font: 500 min(14px, 3.5vw) / 1.3 var(--font-sans); /* scales down on narrow phones to stay on one line */
   letter-spacing: 0.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ink);
   user-select: all;
+}
+
+/* Narrow screens: label above the value so the full IBAN fits on one line */
+@media (max-width: 899px) {
+  .donate__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+
+  .donate__label {
+    width: auto;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .donate__field code {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .donate__copy {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
 }
 
 .donate__copy {
@@ -1384,6 +1823,7 @@ a.dialog__credit:hover {
     padding-bottom: 46%;
   }
 
+
   .specs {
     gap: 4px 12px;
     margin-top: -4px;
@@ -1437,9 +1877,27 @@ a.dialog__credit:hover {
     white-space: nowrap;
   }
 
+  /* Arrow flows right after the last word (also when the text wraps), not at the column's far edge */
   .info__link {
-    min-height: 36px;
+    display: block;
+    align-self: center;
+    min-height: 0;
+    padding: 8px 0;
     font-size: 13px;
+  }
+
+  .info__legal {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  /* Text arrow glued to the last word by a non-breaking space, so it never ends up alone on a line */
+  .info__link svg {
+    display: none;
+  }
+
+  .info__link::after {
+    content: '\00a0→';
   }
 
   .info__link svg {
@@ -1555,6 +2013,43 @@ a.dialog__credit:hover {
   }
 }
 
+/* Phones held upright: the page scrolls so the photo can be shown big (full width, natural shape).
+   The "View order" bar stays pinned to the bottom. Desktop, tablets and landscape phones stay one screen. */
+@media (max-width: 599px) and (orientation: portrait) {
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body.sheet-open {
+    overflow: hidden; /* no page scrolling behind the open order sheet */
+  }
+
+  .app {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .gallery {
+    flex: none;
+    aspect-ratio: 1200 / 1125;
+    min-height: 0;
+  }
+
+  .bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+  }
+}
+
 /* Phones in landscape: gallery and picker side by side */
 @media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
   .rail {
@@ -1590,8 +2085,9 @@ a.dialog__credit:hover {
   }
 }
 
-/* Short phones (iPhone SE size and below, and landscape): drop the progress strip to keep everything on screen */
-@media (max-width: 899px) and (max-height: 700px) {
+/* Landscape phones: drop the progress strip and tighten spacing to keep everything on one screen
+   (upright phones scroll instead, see above) */
+@media (max-width: 899px) and (max-height: 700px) and (orientation: landscape) {
   .info {
     padding-top: 2px;
   }

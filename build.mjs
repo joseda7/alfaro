@@ -55,7 +55,14 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     }).format(amount);
   const colorName = (id) => t[`color_${id}`];
   const firstProduct = CONFIG.products[0];
-  const progressText = format(t.impactProgress, { raised: money(CONFIG.raised), goal: money(CONFIG.goal) });
+  // Nothing raised yet: invite the first supporters instead of showing "0 € of …".
+  const firstSupporters = CONFIG.raised <= 0;
+  const progressText = firstSupporters
+    ? t.progressFirst
+    : format(t.impactProgress, { raised: money(CONFIG.raised), goal: money(CONFIG.goal) });
+  // "diciembre de 2027" / "dicembre 2027" / "December 2027"
+  const goalDate = new Intl.DateTimeFormat(language.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${CONFIG.goalBy}-01T00:00:00Z`));
   const progressPercent = Math.min(100, (CONFIG.raised / CONFIG.goal) * 100);
 
   const gallerySlides = CONFIG.products
@@ -120,27 +127,42 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     ? `<script>try{var l=localStorage.getItem('alfaro.lang');if(${JSON.stringify(otherCodes)}.indexOf(l)>-1)location.replace(l+'/'+location.search+location.hash)}catch(e){}</script>`
     : '';
 
-  // Donations: "Donate directly" button (only with a payment link) + IBAN with a copy button.
-  const { url: donateUrl, iban, holder } = CONFIG.donation;
-  const donateButton = donateUrl
-    ? `<a class="btn btn--primary" href="${escapeHtml(donateUrl)}" target="_blank" rel="noopener">${escapeHtml(t.donate)}</a>`
-    : '';
-  const bankBlock = iban
-    ? `<div class="donate__bank">
-        <p>${escapeHtml(donateUrl ? t.donateBankOr : t.donateBank)}</p>
-        <div class="donate__iban">
-          <code>${escapeHtml(iban)}</code>
-          <button class="donate__copy" type="button" data-copy="${escapeHtml(iban.replace(/\s/g, ''))}" data-done="${escapeHtml(t.copied)}">${escapeHtml(t.copy)}</button>
-        </div>
-        <p class="donate__meta">${escapeHtml(format(t.donateHolder, { name: holder }))} · ${escapeHtml(t.donateReference)}</p>
-      </div>`
-    : '';
+  // GoatCounter (cookie-free analytics): counts page views; app.js sends events via track().
+  // Only in production builds, so local testing doesn't pollute the stats.
+  const analytics =
+    CONFIG.goatcounterCode && !DEV
+      ? `<script data-goatcounter="https://${escapeHtml(CONFIG.goatcounterCode)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`
+      : '';
+
+  // Donations: payment-link buttons (Revolut, PayPal) and copyable fields (Satispay, IBAN).
+  // Empty config fields hide that option.
+  const { revolutUrl, paypalUrl, satispay, iban, holder } = CONFIG.donation;
+  const linkButton = (url, label, variant) =>
+    url
+      ? `<a class="btn ${variant}" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`
+      : '';
+  const copyField = (label, shown, copied) =>
+    `<div class="donate__field">
+        <span class="donate__label">${escapeHtml(label)}</span>
+        <code>${escapeHtml(shown)}</code>
+        <button class="donate__copy" type="button" data-copy="${escapeHtml(copied)}" data-done="${escapeHtml(t.copied)}" aria-label="${escapeHtml(`${t.copy} ${label}`)}">${escapeHtml(t.copy)}</button>
+      </div>`;
+  const donateButtons = linkButton(revolutUrl, t.donateRevolut, 'btn--primary') + linkButton(paypalUrl, t.donatePaypal, 'btn--ghost');
+  const donateFields =
+    (satispay ? copyField('Satispay', satispay, satispay.replace(/^@/, '')) : '') +
+    (iban ? copyField(t.donateBank, iban, iban.replace(/\s/g, '')) : '');
   const donateBlock =
-    donateUrl || iban
-      ? `<div class="dialog__donate">
-        <div class="donate__row"><p>${escapeHtml(t.donatePrompt)}</p>${donateButton}</div>
-        ${bankBlock}
-      </div>`
+    donateButtons || donateFields
+      ? `<details class="dialog__donate">
+        <summary>${escapeHtml(t.donatePrompt)}</summary>
+        <div class="donate__body">
+          ${donateButtons ? `<div class="donate__buttons">${donateButtons}</div>` : ''}
+          <div class="donate__fields">
+            ${donateFields}
+            ${iban ? `<p class="donate__meta">${escapeHtml(format(t.donateHolder, { name: holder }))} · ${escapeHtml(t.donateReference)}</p>` : ''}
+          </div>
+        </div>
+      </details>`
       : '';
 
   // Christmas alert: rendered while CONFIG.christmasDeadline hasn't passed; app.js removes it
@@ -160,6 +182,33 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
   const christmasOrder = showChristmas
     ? `<p class="order__xmas" data-until="${deadline}">${giftIcon}<span>${christmasText('xmasOrder')}</span></p>`
     : '';
+
+  // "Where does your money go?" text: a blank line (\n\n) in the translation starts a new paragraph.
+  const impactParagraphs = t.impactBody
+    .split(/\n\s*\n/)
+    .map((paragraph) => `<p>${escapeHtml(paragraph.trim())}</p>`)
+    .join('');
+
+  // "Legal & privacy" popup: three sections. In the texts a blank line starts a paragraph and
+  // **…** marks a bold lead-in; {placeholders} come from CONFIG so prices and contacts stay in sync.
+  const legalVars = {
+    ...CONFIG.legal,
+    price: money(CONFIG.price),
+    bundlePrice: money(CONFIG.bundlePrice),
+    min: CONFIG.bundleMinQty,
+  };
+  const legalHtml = (text) =>
+    format(text, legalVars)
+      .split(/\n\s*\n/)
+      .map((p) => `<p>${escapeHtml(p.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`)
+      .join('');
+  const legalSections = [
+    [t.legalNoticeTitle, t.legalNotice],
+    [t.termsTitle, t.terms + (CONFIG.legal.manufacturer ? `\n\n${t.legalManufacturer}` : '')],
+    [t.privacyTitle, t.privacy],
+  ]
+    .map(([title, body]) => `<section class="legal__section"><h3>${escapeHtml(title)}</h3>${legalHtml(body)}</section>`)
+    .join('');
 
   // Illustrator credit on the story illustration: a link when CONFIG.illustrator.url is set.
   const { name: illustratorName, url: illustratorUrl } = CONFIG.illustrator;
@@ -198,7 +247,7 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     base,
     version,
     canonicalUrl: pageUrl(language.code),
-    ogImageUrl: CONFIG.siteUrl + productImage(firstProduct.id, 'white'),
+    ogImageUrl: CONFIG.siteUrl + CONFIG.ogImage,
     firstProductName: firstProduct.name,
     defaultColorName: colorName(CONFIG.defaultColor),
     formattedPrice: money(CONFIG.price),
@@ -207,7 +256,12 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     goal: CONFIG.goal,
     raised: CONFIG.raised,
     progressText,
-    impactGoal: format(t.impactGoal, { goal: money(CONFIG.goal) }),
+    // Progress card: "100 € de 1500 €" + deadline, or at 0 €: "1500 € para diciembre de 2027" + invitation.
+    impactRaised: money(firstSupporters ? CONFIG.goal : CONFIG.raised),
+    impactOf: firstSupporters
+      ? format(t.impactBy, { date: goalDate })
+      : format(t.impactOf, { goal: money(CONFIG.goal) }),
+    impactGoal: firstSupporters ? t.progressFirst : format(t.impactGoal, { date: goalDate }),
     progressPercent: progressPercent.toFixed(2),
     spotifyEmbedUrl: CONFIG.spotifyEmbedUrl,
     spotifyAlbumUrl: CONFIG.spotifyAlbumUrl,
@@ -221,10 +275,13 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     languageLinks,
     hreflangLinks,
     languageRedirect,
+    analytics,
     donateBlock,
     christmasSpec,
     christmasOrder,
     illustrationCredit,
+    impactParagraphs,
+    legalSections,
     jsonLd,
   };
   return renderTemplate(template, text, raw);

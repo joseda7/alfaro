@@ -5,10 +5,28 @@
 export const CONFIG = {
   // WhatsApp number that receives the orders: country code + number, digits only.
   // Example for Italy: "393331234567". Leave empty to let the visitor pick a contact.
-  whatsappNumber: '', // TODO: add the real number (Italian prefix 39)
+  whatsappNumber: '393755717737',
 
   // Public URL of the site, with a trailing slash. Used for canonical links, sitemap and link previews.
   siteUrl: 'https://joseda7.github.io/alfaro/',
+
+  // Seller details for the "Legal & privacy" popup (legal notice, terms of sale, privacy policy).
+  // address: shown as is; a full postal address (or a domiciliation address) is safer than just the city.
+  // manufacturer: name + address of the t-shirt maker/supplier (EU product-safety rules); hidden while empty.
+  legal: {
+    name: 'Alejandro Alcaraz',
+    email: 'alfaro.somos@gmail.com',
+    phone: '+39 375 571 7737', // the WhatsApp number above, formatted for reading
+    address: 'Milano (MI), Italia',
+    manufacturer: '', // TODO: supplier/manufacturer name and address
+  },
+
+  // GoatCounter analytics (cookie-free): your site code, e.g. 'alfaro' for alfaro.goatcounter.com.
+  // Empty = no analytics script is added.
+  goatcounterCode: 'alfaro',
+
+  // Link-preview image (WhatsApp, social media): a 1200x630 JPG, which every app displays reliably.
+  ogImage: 'assets/images/ocelote_black_og_1200x630.jpg',
 
   // Price per t-shirt, in euros.
   price: 25,
@@ -20,14 +38,19 @@ export const CONFIG = {
   bundleMinQty: 3,
 
   // Colfuturo repayment progress, in euros. Update "raised" by hand.
-  goal: 2500,
-  raised: 25,
+  // goalBy (YYYY-MM): the deadline shown in the goal line, e.g. "para diciembre de 2027".
+  // While raised is 0 the bar shows a "be one of the first" message instead of "0 € of …".
+  goal: 1500,
+  raised: 0,
+  goalBy: '2027-12',
 
-  // Donations (in the "Where does your money go?" dialog).
-  // url: Revolut payment link (revolut.me/…); the "Donate directly" button only appears when it's set.
-  // iban + holder: shown with a "Copy" button for bank transfers (EU banks check the holder name).
+  // Donations (in the "Where does your money go?" dialog). Leave any field empty to hide that option.
+  // revolutUrl / paypalUrl: payment links shown as buttons (they work on phones too).
+  // satispay / iban: shown with a "Copy" button; holder is the bank account name (EU banks check it).
   donation: {
-    url: '', // TODO: add the revolut.me link
+    revolutUrl: 'https://revolut.me/alejanq1nu',
+    paypalUrl: '', // TODO: add the paypal.me link; the "Donate with PayPal" button appears once set
+    satispay: '@aalcarazzapat94',
     iban: 'LT18 3250 0255 8064 1186',
     holder: 'Alejandro Alcaraz',
   },
@@ -49,7 +72,7 @@ export const CONFIG = {
   maxQuantity: 20,
 
   // Design ids must match the image file names: assets/images/products/<color>_mockup_<id>.webp
-  // The first one is shown by default (and used for the link-preview image).
+  // The first one is shown by default.
   products: [
     { id: 'ocelote', name: 'Ocelote' },
     { id: 'halcon', name: 'Halcón' },
@@ -60,7 +83,7 @@ export const CONFIG = {
   // Color ids must match the image file names. "swatch" is the dot shown in the picker.
   colors: [
     { id: 'white', swatch: '#f3f2ee' },
-    { id: 'darkheatherblue', swatch: '#34405a' },
+    { id: 'darkheatherblue', swatch: '#5a6370' }, // measured from the fabric in the product photos
     { id: 'black', swatch: '#161616' },
   ],
   defaultColor: 'black',

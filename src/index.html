@@ -16,21 +16,23 @@
   <meta property="og:description" content="{{metaDescription}}">
   <meta property="og:url" content="{{canonicalUrl}}">
   <meta property="og:image" content="{{ogImageUrl}}">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="1125">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{metaTitle}}">
   <meta property="og:locale" content="{{ogLocale}}">
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/png" href="{{base}}assets/images/brand/alfaro-mark.png">
   <link rel="apple-touch-icon" href="{{base}}assets/images/brand/alfaro-mark.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Darumadrop+One&family=Inter:wght@400;500;600&display=swap">
+  <!-- Fonts are self-hosted (assets/fonts, declared in styles.css): no visitor data goes to Google -->
+  <link rel="preload" href="{{base}}assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{base}}styles.css?v={{version}}">
 
   <script type="application/ld+json">{{{jsonLd}}}</script>
   {{{languageRedirect}}}
+  {{{analytics}}}
 </head>
 <body>
   <a class="skip-link" href="#picker">{{skipLink}}</a>
@@ -64,6 +66,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
           <div class="gallery__chips" role="group" aria-label="{{designs}}">{{{galleryChips}}}</div>
+          <!-- Touch devices: opens the full-screen zoom viewer (tapping the photo does the same) -->
+          <button class="gallery__expand icon-btn" id="openViewer" type="button" aria-label="{{expandPhoto}}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>
+          </button>
         </section>
 
         <form class="picker" id="picker" novalidate>
@@ -136,6 +142,8 @@
           </div>
         </form>
       </div>
+      <!-- Desktop: legal link in the bottom-right corner of the shop (phones use the one in the info strip) -->
+      <button class="shop__legal" type="button" data-dialog="legalDialog">{{legalLink}}</button>
     </main>
 
     <!-- Order summary: right column on desktop, bottom sheet on mobile -->
@@ -160,6 +168,11 @@
         </p>
         <p class="order__saving" id="orderSaving" hidden></p>
         {{{christmasOrder}}}
+        <!-- Shown after "Send": a thank-you for when the visitor comes back from WhatsApp -->
+        <div class="order__sent" id="orderSent" role="status" hidden>
+          <p><strong>{{sentTitle}}</strong> {{sentText}}</p>
+          <button class="order__new" id="newOrder" type="button">{{newOrder}}</button>
+        </div>
         <button class="btn btn--wa" id="sendBtn" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z"/></svg>
           {{send}}
@@ -172,19 +185,16 @@
     <!-- Purpose and story -->
     <section class="info" aria-label="Alfaro">
       <div class="progress">
-        <div class="progress__bar" role="progressbar" aria-label="{{impactTitle}}" aria-valuemin="0" aria-valuemax="{{goal}}" aria-valuenow="{{raised}}" aria-valuetext="{{progressText}}">
-          <span style="width:{{progressPercent}}%"></span>
+        <div class="progress__bar" role="progressbar" aria-label="{{impactTitle}}" aria-valuemin="0" aria-valuemax="{{goal}}" aria-valuenow="{{raised}}" aria-valuetext="{{progressText}}" style="--p:{{progressPercent}}">
+          <span></span>
+          <img class="progress__icon" src="{{base}}assets/images/ocelote_30x30.webp" width="30" height="30" alt="">
         </div>
         <p class="progress__text">{{progressText}}</p>
       </div>
-      <button class="info__link" type="button" data-dialog="impactDialog">
-        {{impactTitle}}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
-      <button class="info__link" type="button" data-dialog="storyDialog">
-        {{storyTitle}}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
+      <!-- No whitespace between text and icon: on phones a text arrow is glued to the last word -->
+      <button class="info__link" type="button" data-dialog="impactDialog">{{impactTitle}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="info__link" type="button" data-dialog="storyDialog">{{storyTitle}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="info__legal" type="button" data-dialog="legalDialog">{{legalLink}}</button>
     </section>
 
     <!-- Mobile order bar -->
@@ -204,15 +214,29 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
       <h2 class="dialog__title" id="impactTitle">{{impactTitle}}</h2>
-      <div class="dialog__intro">
-        <img class="dialog__photo" src="{{base}}assets/images/ale.png" width="349" height="333" alt="{{impactPhotoAlt}}" loading="lazy" decoding="async">
-        <p>{{impactBody}}</p>
+
+      <!-- Who: photo + name caption -->
+      <div class="author">
+        <img class="author__photo" src="{{base}}assets/images/ale.png" width="349" height="333" alt="{{impactPhotoAlt}}" loading="lazy" decoding="async">
+        <p class="author__name">{{impactName}}<span>{{impactRole}}</span></p>
       </div>
-      <p class="dialog__strong">{{impactGoal}}</p>
-      <div class="progress progress--large">
-        <div class="progress__bar" aria-hidden="true"><span style="width:{{progressPercent}}%"></span></div>
-        <p class="progress__text">{{progressText}}</p>
+      <div class="dialog__story">{{{impactParagraphs}}}</div>
+
+      <!-- Progress card: the proof of the story -->
+      <div class="goal">
+        <p class="goal__amount"><strong>{{impactRaised}}</strong> {{impactOf}}</p>
+        <div class="progress progress--large">
+          <div class="progress__bar" aria-hidden="true" style="--p:{{progressPercent}}">
+            <span></span>
+            <img class="progress__icon" src="{{base}}assets/images/ocelote_30x30.webp" width="30" height="30" alt="" loading="lazy">
+          </div>
+        </div>
+        <p class="goal__date">{{impactGoal}}</p>
       </div>
+
+      <!-- Main action: back to the shop -->
+      <button class="btn btn--primary dialog__cta" type="button" data-close>{{shopCta}}</button>
+
       {{{donateBlock}}}
     </div>
   </dialog>
@@ -234,6 +258,34 @@
       </a>
       {{{illustrationCredit}}}
     </div>
+  </dialog>
+
+  <!-- Legal notice · Terms of sale · Privacy -->
+  <dialog class="dialog dialog--legal" id="legalDialog" aria-labelledby="legalTitle">
+    <div class="dialog__inner">
+      <button class="dialog__close icon-btn" type="button" data-close aria-label="{{close}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h2 class="dialog__title" id="legalTitle">{{legalTitle}}</h2>
+      {{{legalSections}}}
+    </div>
+  </dialog>
+
+  <!-- Full-screen photo viewer (touch devices): tap to zoom, drag to pan, swipe to change design -->
+  <dialog class="viewer" id="viewer" aria-label="{{designs}}">
+    <div class="viewer__stage" id="viewerStage">
+      <img class="viewer__img" id="viewerImg" src="" alt="" width="1200" height="1125">
+    </div>
+    <button class="viewer__close icon-btn" type="button" data-close aria-label="{{close}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button class="viewer__nav viewer__nav--prev icon-btn" type="button" data-viewer-step="-1" aria-label="{{prevDesign}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="viewer__nav viewer__nav--next icon-btn" type="button" data-viewer-step="1" aria-label="{{nextDesign}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <p class="viewer__caption"><strong id="viewerName"></strong> · <span>{{zoomHint}}</span></p>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

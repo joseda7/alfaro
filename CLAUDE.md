@@ -27,9 +27,9 @@ Every change must keep all of these true:
 - **Responsive** on desktop, tablet and mobile.
   - Desktop is ≥ 900px wide and uses 3 columns: brand rail, shop, order.
   - Below 900px the brand rail becomes a top bar and the order becomes a bottom sheet.
-- **All in one screen, with no vertical or horizontal page scroll** at any viewport size.
-  - The app fills `100dvh`.
-  - Content that doesn't fit goes into dialogs or the mobile sheet, or is hidden through height-based media queries. The page itself never scrolls.
+- **One screen on desktop, tablets and landscape phones; never any horizontal scroll.**
+  - There the app fills `100dvh`, and content that doesn't fit goes into dialogs or the mobile sheet, or is hidden through height-based media queries.
+  - **Exception: phones held upright (≤ 599px wide, portrait) scroll vertically**, so the product photo can be shown big. The "Ver pedido" bar stays pinned to the bottom. Tapping the photo opens a full-screen zoom viewer.
   - Check short and landscape viewports too.
 - **Works in all modern browsers, devices and operating systems.**
   - Build targets are `chrome90, edge90, firefox90, safari15, ios15`, set in `build.mjs`.
