@@ -74,6 +74,7 @@ export const CONFIG = {
   maxQuantity: 20,
 
   // Design ids must match the image file names: assets/images/products/<color>_mockup_<id>.webp
+  // (kids: assets/images/products/kids/<color>_mockup_<id>_kids.webp)
   // The first one is shown by default.
   products: [
     { id: 'ocelote', name: 'Ocelote' },
@@ -90,7 +91,13 @@ export const CONFIG = {
   ],
   defaultColor: 'black',
 
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+  // Fits: the "Adults | Kids" switch in the picker. The first one is the default.
+  // sizes: shown in the picker (kids sizes are ages); colors: the color ids this fit comes in.
+  // Same price and bundle deal for both; adults and kids count together towards the bundle.
+  fits: [
+    { id: 'adult', sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'], colors: ['white', 'darkheatherblue', 'black'] },
+    { id: 'kids', sizes: ['3-4', '5-6', '7-8', '9-11', '12-13'], colors: ['white', 'black'] },
+  ],
 
   // Languages: the first one is the default and is served at the site root; the others at /<code>/.
   languages: [
@@ -100,5 +107,11 @@ export const CONFIG = {
   ],
 };
 
-export const productImage = (productId, colorId) =>
-  `assets/images/products/${colorId}_mockup_${productId}.webp`;
+// Kids photos: assets/images/products/kids/<color>_mockup_<design>_kids.webp. While one is missing,
+// the browser falls back to the adult photo (data-fallback, see app.js) and the build prints a warning.
+export const productImage = (productId, colorId, fitId = 'adult') =>
+  fitId === 'adult'
+    ? `assets/images/products/${colorId}_mockup_${productId}.webp`
+    : `assets/images/products/${fitId}/${colorId}_mockup_${productId}_${fitId}.webp`;
+
+export const fitById = (id) => CONFIG.fits.find((fit) => fit.id === id);

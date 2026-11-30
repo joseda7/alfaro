@@ -1,4 +1,4 @@
-import { CONFIG, productImage } from './config.js';
+import { CONFIG, fitById, productImage } from './config.js';
 import { I18N, format } from './i18n.js';
 
 /* ---------- Setup ---------- */
@@ -54,18 +54,33 @@ const storage = {
 
 /* ---------- State ---------- */
 
-const isValidLine = (line) =>
-  line &&
-  CONFIG.products.some((p) => p.id === line.product) &&
-  CONFIG.colors.some((c) => c.id === line.color) &&
-  CONFIG.sizes.includes(line.size) &&
-  Number.isInteger(line.qty) &&
-  line.qty > 0;
+const ADULT = CONFIG.fits[0].id;
+
+// A line is valid when its fit exists and offers that color and size.
+const isValidLine = (line) => {
+  const fit = fitById(line.fit);
+  return (
+    Boolean(fit) &&
+    CONFIG.products.some((p) => p.id === line.product) &&
+    fit.colors.includes(line.color) &&
+    fit.sizes.includes(line.size) &&
+    Number.isInteger(line.qty) &&
+    line.qty > 0
+  );
+};
+
+// Orders saved before the kids option existed have no fit: they are adult t-shirts.
+const loadOrder = () =>
+  (storage.get(STORAGE_KEY) || [])
+    .filter((line) => line && typeof line === 'object')
+    .map((line) => ({ ...line, fit: line.fit || ADULT }))
+    .filter(isValidLine);
 
 const state = {
   product: CONFIG.products[0].id,
   color: CONFIG.defaultColor,
-  order: (storage.get(STORAGE_KEY) || []).filter(isValidLine),
+  fit: ADULT,
+  order: loadOrder(),
 };
 
 const saveOrder = () => storage.set(STORAGE_KEY, state.order);
@@ -92,7 +107,29 @@ function orderTotals() {
   const total = count * unit;
   return { count, bundle, unit, full, total, saved: full - total };
 }
-const lineLabel = (line) => `${line.qty}× ${productName(line.product)} · ${colorName(line.color)} · ${line.size}`;
+// "M" for adults, "Niños 5-6 años" for kids.
+const sizeLabel = (line) => (line.fit === ADULT ? line.size : t('kidsSize', { size: line.size }));
+const lineLabel = (line) => `${line.qty}× ${productName(line.product)} · ${colorName(line.color)} · ${sizeLabel(line)}`;
+
+// Product photo for a fit. Kids photos fall back to the adult one while missing (error listener below).
+const productSrc = (product, color, fit) => base + productImage(product, color, fit);
+const fallbackSrc = (product, color, fit) => (fit === ADULT ? '' : productSrc(product, color, ADULT));
+function setProductImg(img, product, color, fit = state.fit) {
+  const fallback = fallbackSrc(product, color, fit);
+  if (fallback) img.dataset.fallback = fallback;
+  else delete img.dataset.fallback;
+  img.src = productSrc(product, color, fit);
+}
+document.addEventListener(
+  'error',
+  (event) => {
+    const img = event.target;
+    if (img.tagName !== 'IMG' || !img.dataset.fallback) return;
+    img.src = img.dataset.fallback;
+    delete img.dataset.fallback;
+  },
+  true, // image errors don't bubble: listen in the capture phase
+);
 
 /* ---------- Elements ---------- */
 
@@ -134,12 +171,31 @@ function selectColor(id) {
   $('#colorName').textContent = colorName(id);
   slides.forEach((slide) => {
     const img = $('img', slide);
-    img.src = base + productImage(slide.dataset.product, id);
+    setProductImg(img, slide.dataset.product, id);
     img.alt = `${productName(slide.dataset.product)} — ${colorName(id)}`;
   });
-  chips.forEach((chip) => {
-    $('img', chip).src = base + productImage(chip.dataset.product, id);
+  chips.forEach((chip) => setProductImg($('img', chip), chip.dataset.product, id));
+}
+
+// "Adults | Kids": shows that fit's sizes (the chosen size is cleared) and colors, and swaps the photos.
+// A color the fit doesn't come in (dark heather blue for kids) moves to the default color.
+function selectFit(id) {
+  const fit = fitById(id);
+  state.fit = id;
+  $$('.sizes', picker).forEach((grid) => (grid.hidden = grid.dataset.fit !== id));
+  $$('input[name="size"]', picker).forEach((input) => (input.checked = false));
+  $('#sizeLabel').textContent = t(id === ADULT ? 'size' : 'sizeKids');
+  $$('input[name="color"]', picker).forEach((input) => {
+    input.closest('.swatch').hidden = !fit.colors.includes(input.value);
   });
+  const color = fit.colors.includes(state.color)
+    ? state.color
+    : fit.colors.includes(CONFIG.defaultColor)
+      ? CONFIG.defaultColor
+      : fit.colors[0];
+  $(`input[name="color"][value="${color}"]`, picker).checked = true;
+  selectColor(color);
+  syncAddBtn();
 }
 
 chips.forEach((chip) =>
@@ -159,6 +215,10 @@ picker.addEventListener('change', (event) => {
   const { name, value } = event.target;
   if (name === 'color') selectColor(value);
   if (name === 'size') syncAddBtn();
+  if (name === 'fit') {
+    selectFit(value);
+    trackEvent('fit-' + value); // fit-kids / fit-adult: how many visitors look at the kids option
+  }
 });
 
 // "Add to order" stays disabled until a size is picked.
@@ -182,7 +242,8 @@ picker.addEventListener('submit', (event) => {
   if (!size) return;
   const qty = setQty(qtyInput.value);
   const before = totalItems();
-  addToOrder({ product: state.product, color: state.color, size, qty });
+  const item = { product: state.product, color: state.color, size, qty, fit: state.fit };
+  addToOrder(item);
 
   addBtn.textContent = t('added');
   addBtn.classList.add('is-done');
@@ -199,7 +260,7 @@ picker.addEventListener('submit', (event) => {
       : before < CONFIG.bundleMinQty
         ? t('bundleUnlocked', { unit: money(unit) })
         : '';
-  showToast(t('addedToast', { item: lineLabel({ product: state.product, color: state.color, size, qty }) }), note);
+  showToast(t('addedToast', { item: lineLabel(item) }), note);
   setQty(1);
 });
 
@@ -278,7 +339,7 @@ function showInViewer(index) {
   const product = CONFIG.products[viewerIndex];
   viewerStage.classList.remove('is-zoomed');
   viewerImg.style.width = '';
-  viewerImg.src = base + productImage(product.id, state.color);
+  setProductImg(viewerImg, product.id, state.color);
   viewerImg.alt = `${product.name} — ${colorName(state.color)}`;
   $('#viewerName').textContent = product.name;
 }
@@ -366,14 +427,17 @@ window.addEventListener('resize', () => {
 
 function addToOrder(item) {
   const existing = state.order.find(
-    (line) => line.product === item.product && line.color === item.color && line.size === item.size,
+    (line) =>
+      line.product === item.product && line.color === item.color && line.size === item.size && line.fit === item.fit,
   );
   if (existing) existing.qty = Math.min(CONFIG.maxQuantity * 5, existing.qty + item.qty);
   else state.order.push(item);
   saveOrder();
   renderOrder();
   setSent(false);
-  trackEvent('add-to-order', `${item.qty}× ${item.product} · ${item.color} · ${item.size}`);
+  // e.g. "1× ocelote · black · M" or "1× ocelote · black · kids 5-6"
+  const size = item.fit === ADULT ? item.size : `${item.fit} ${item.size}`;
+  trackEvent('add-to-order', `${item.qty}× ${item.product} · ${item.color} · ${size}`);
 }
 
 function changeLine(index, delta) {
@@ -406,11 +470,12 @@ function renderOrder() {
   orderList.innerHTML = state.order
     .map((line, index) => {
       const name = productName(line.product);
-      const meta = `${colorName(line.color)} · ${line.size}`;
+      const meta = `${colorName(line.color)} · ${sizeLabel(line)}`;
+      const fallback = fallbackSrc(line.product, line.color, line.fit);
       const removing = line.qty === 1;
       return `
       <li class="line">
-        <img class="line__img" src="${base + productImage(line.product, line.color)}" alt="" width="1200" height="1125" loading="lazy">
+        <img class="line__img" src="${productSrc(line.product, line.color, line.fit)}"${fallback ? ` data-fallback="${fallback}"` : ''} alt="" width="1200" height="1125" loading="lazy">
         <div class="line__info">
           <p class="line__name">${name}</p>
           <p class="line__meta">${meta}</p>
@@ -446,7 +511,7 @@ function renderOrder() {
 // Keep the order in sync when it changes in another tab.
 window.addEventListener('storage', (event) => {
   if (event.key !== STORAGE_KEY) return;
-  state.order = (storage.get(STORAGE_KEY) || []).filter(isValidLine);
+  state.order = loadOrder();
   renderOrder();
 });
 
@@ -466,20 +531,39 @@ function whatsappMessage() {
     ...state.order.map((line) => `• ${lineLabel(line)}`),
     '',
     t(bundle ? 'waTotalBundle' : 'waTotal', vars),
-    '',
-    // Blanks for the buyer to fill in before sending, so each order arrives with who and where.
-    t('waName'),
-    t('waCity'),
   ].join('\n');
 }
 
 // After sending: a thank-you note in the order panel (seen when the visitor comes back from WhatsApp),
 // with the option to empty the order. Any change to the order hides it again.
 const sentNote = $('#orderSent');
+const SENT_NOTE_MS = 8000;
+let sentTimer;
 const setSent = (sent) => {
+  clearTimeout(sentTimer);
+  document.removeEventListener('visibilitychange', startSentTimer);
+  sentNote.classList.remove('is-leaving');
   sentNote.hidden = !sent;
   orderPanel.classList.toggle('is-sent', sent);
+  if (!sent) return;
+  // Fade the note out a few seconds after the visitor is back on the page: while WhatsApp has the
+  // screen (this tab hidden) the countdown waits, so the thank-you is still there when they return.
+  if (document.hidden) document.addEventListener('visibilitychange', startSentTimer);
+  else startSentTimer();
 };
+function startSentTimer() {
+  if (document.hidden) return;
+  document.removeEventListener('visibilitychange', startSentTimer);
+  sentTimer = setTimeout(() => {
+    sentNote.classList.add('is-leaving');
+    sentTimer = setTimeout(() => setSent(false), reducedMotion.matches ? 0 : 400); // after the fade
+  }, SENT_NOTE_MS);
+}
+
+$('#closeSent').addEventListener('click', () => {
+  setSent(false);
+  $('#orderTitle').focus?.(); // the button disappears: keep keyboard focus in the order panel
+});
 
 $('#newOrder').addEventListener('click', () => {
   state.order = [];
@@ -490,7 +574,9 @@ $('#newOrder').addEventListener('click', () => {
 
 $('#sendBtn').addEventListener('click', () => {
   if (!state.order.length) return;
-  trackEvent('whatsapp-send', itemsLabel(totalItems()));
+  // e.g. "3 camisetas" or "3 camisetas · kids 1"
+  const kids = state.order.filter((line) => line.fit !== ADULT).reduce((sum, line) => sum + line.qty, 0);
+  trackEvent('whatsapp-send', itemsLabel(totalItems()) + (kids ? ` · kids ${kids}` : ''));
   setSent(true);
   const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(whatsappMessage())}`;
   // Open WhatsApp in a new tab so the shop (and the order) stays open here. Not using the 'noopener'
@@ -691,4 +777,18 @@ function showToast(message, note = '') {
 /* ---------- Init ---------- */
 
 renderOrder();
-syncAddBtn(); // the browser may restore a checked size on reload
+
+// On reload the browser may restore the checked color, fit and size: bring the picker in line with them.
+{
+  const checked = (name) => $(`input[name="${name}"]:checked`, picker)?.value;
+  const size = checked('size');
+  const color = checked('color');
+  if (color && color !== state.color) selectColor(color);
+  const fit = checked('fit');
+  if (fit && fit !== state.fit) {
+    selectFit(fit); // clears the size…
+    const restored = $(`.sizes[data-fit="${fit}"] input[value="${size}"]`, picker);
+    if (restored) restored.checked = true; // …so put it back if it belongs to this fit
+  }
+}
+syncAddBtn();

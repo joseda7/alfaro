@@ -8,7 +8,7 @@
  *   {{key}}   escaped text (build variable or translation from src/i18n.js)
  *   {{{key}}} raw HTML generated below
  */
-import { cpSync, mkdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -90,7 +90,7 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
   const colorOptions = CONFIG.colors
     .map(
       (color) => `
-      <label class="swatch" title="${escapeHtml(colorName(color.id))}">
+      <label class="swatch" title="${escapeHtml(colorName(color.id))}"${CONFIG.fits[0].colors.includes(color.id) ? '' : ' hidden'}>
         <input class="sr-only" type="radio" name="color" value="${color.id}"${color.id === CONFIG.defaultColor ? ' checked' : ''}>
         <span class="swatch__dot" style="--swatch:${color.swatch}"></span>
         <span class="sr-only">${escapeHtml(colorName(color.id))}</span>
@@ -98,13 +98,31 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     )
     .join('');
 
-  const sizeOptions = CONFIG.sizes
+  // "Adults | Kids" switch (first fit checked by default).
+  const fitOptions = CONFIG.fits
     .map(
-      (size) => `
-      <label class="chip">
-        <input class="sr-only" type="radio" name="size" value="${size}">
-        <span>${size}</span>
+      (fit, i) => `
+      <label class="fit__option">
+        <input class="sr-only" type="radio" name="fit" value="${fit.id}"${i === 0 ? ' checked' : ''}>
+        <span>${escapeHtml(t[`fit_${fit.id}`])}</span>
       </label>`,
+    )
+    .join('');
+
+  // One size grid per fit; app.js shows the one for the selected fit. All share name="size".
+  const sizeOptions = CONFIG.fits
+    .map(
+      (fit, i) => `
+      <div class="sizes" data-fit="${fit.id}" style="--count:${fit.sizes.length}"${i === 0 ? '' : ' hidden'}>${fit.sizes
+        .map(
+          (size) => `
+        <label class="chip">
+          <input class="sr-only" type="radio" name="size" value="${size}">
+          <span>${size}</span>
+        </label>`,
+        )
+        .join('')}
+      </div>`,
     )
     .join('');
 
@@ -229,6 +247,7 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
         name: `${product.name} — ${t.heading}`,
         brand: { '@type': 'Brand', name: 'Alfaro' },
         image: CONFIG.colors.map((color) => CONFIG.siteUrl + productImage(product.id, color.id)),
+        size: CONFIG.fits.flatMap((fit) => fit.sizes), // adult sizes + kids sizes (ages)
         offers: {
           '@type': 'Offer',
           price: CONFIG.price,
@@ -278,6 +297,7 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
     galleryChips,
     colorOptions,
     sizeOptions,
+    fitOptions,
     languageLinks,
     hreflangLinks,
     languageRedirect,
@@ -353,6 +373,15 @@ async function build() {
   );
   writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${CONFIG.siteUrl}sitemap.xml\n`);
   writeFileSync(join(DIST, '.nojekyll'), '');
+
+  // Photos for the other fits (kids): list the missing ones. The site still works (adult photo shown instead).
+  const missing = CONFIG.fits
+    .slice(1)
+    .flatMap((fit) => fit.colors.flatMap((color) => CONFIG.products.map((p) => productImage(p.id, color, fit.id))))
+    .filter((path) => !existsSync(join(ROOT, path)));
+  if (missing.length) {
+    console.warn(`⚠ ${missing.length} kids photos missing (the adult photo is shown instead):\n  ${missing.join('\n  ')}`);
+  }
 
   console.log(`✔ Built dist/ (${CONFIG.languages.map((l) => l.code).join(', ')}) in ${Date.now() - started} ms`);
 }

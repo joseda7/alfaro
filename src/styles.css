@@ -842,10 +842,61 @@ svg {
 }
 
 /* Size chips */
+/* One grid per fit (adults 6 sizes, kids 5); --count is set in the HTML */
 .sizes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--count, 6), minmax(0, 1fr));
   gap: 8px;
+}
+
+.sizes[hidden],
+.swatch[hidden] {
+  display: none;
+}
+
+/* Color (left) + "Adults | Kids" switch (right) on one row */
+.picker__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fit {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.fit__option {
+  cursor: pointer;
+}
+
+.fit__option span {
+  display: block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.fit__option:hover span {
+  color: var(--ink);
+}
+
+.fit__option input:checked + span {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.fit__option input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .chip {
@@ -1043,6 +1094,48 @@ svg {
 
 .order__sent[hidden] {
   display: none;
+}
+
+/* Close (×) in the top-right corner; the text keeps clear of it */
+.order__sent {
+  position: relative;
+  padding-right: 40px;
+}
+
+.order__sent-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.order__sent-close:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink);
+}
+
+.order__sent-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Fades out a few seconds after the visitor is back from WhatsApp (app.js) */
+.order__sent {
+  transition: opacity 0.4s;
+}
+
+.order__sent.is-leaving {
+  opacity: 0;
 }
 
 .order__sent strong {
@@ -2088,6 +2181,12 @@ a.dialog__credit:hover {
     min-height: 100vh;
     min-height: 100dvh;
     grid-template-rows: auto auto auto auto;
+  }
+
+  /* "Adults | Kids" first, then Color: the switch decides which colors are on offer */
+  .picker__row {
+    flex-direction: column-reverse;
+    align-items: flex-start;
   }
 
   .gallery {

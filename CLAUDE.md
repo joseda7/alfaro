@@ -14,7 +14,8 @@ This is **not an e-commerce site (yet)**. It tests the market: it measures how i
 
 - No payments, accounts, backend, database, cart server or stock tracking.
 - The WhatsApp message is the whole "checkout". Keep it plain text and easy for a person to read.
-- The wording says "reserve", never "buy" or "pay".
+- The site's own wording says "reserve", never "buy" or "pay". Exception: the WhatsApp message is in the customer's voice and says "I'd like to buy these t-shirts"; the sale still only closes when the seller confirms on WhatsApp.
+- The WhatsApp message carries only the order (greeting, items, total). The seller asks for name and address in the chat.
 
 ## Requirements
 
@@ -65,7 +66,7 @@ There are no tests or linter. Before you finish, run `npm run build` to confirm 
 src/index.html   page template, rendered once per language by build.mjs
 src/styles.css   all styles (tokens on :root; desktop first, mobile overrides in @media (max-width: 899px))
 src/app.js       browser logic: picker, order (localStorage), WhatsApp message, mobile sheet, dialogs
-src/config.js    settings shared by build and browser: WhatsApp number, price + bundle price, goal/raised, products, colors, sizes, languages
+src/config.js    settings shared by build and browser: WhatsApp number, price + bundle price, goal/raised, products, colors, fits (adult/kids sizes + colors), languages
 src/i18n.js      translations (es, it, en) + format() helper for {placeholders}
 build.mjs        build script: renders the template per language, bundles and minifies, writes sitemap/robots
 assets/images/   brand/ (logo mark and letters), products/ (<color>_mockup_<design>.webp), ale.png
@@ -82,6 +83,7 @@ dist/            build output; git-ignored, never edit by hand
   - If a translation contains `{placeholders}`, fill them with `format()` in `build.mjs` (or `app.js` for strings built at runtime). Never show a raw `{goal}` to visitors.
 - **Day-to-day content changes go in `src/config.js`:** prices, the goal and amount raised, product list, WhatsApp number, donation link.
   - Product image file names must match the design and color ids.
+  - **Fits (Adults | Kids):** `CONFIG.fits` lists each fit's sizes and colors. Same price and bundle deal for both; adults and kids count together towards the bundle. Order lines store `fit` (lines saved without it count as adult). Kids photos are `assets/images/products/kids/<color>_mockup_<design>_kids.webp`; while one is missing the adult photo is shown and the build prints a warning.
 - **Show money with `Intl.NumberFormat`** using the page's locale and `CONFIG.currency`. Don't hard-code currency strings.
 - **CSS:**
   - Use the existing tokens (`--ink`, `--muted`, `--line`, `--surface`, `--radius`, `--gutter`…) and the BEM-style class names (`block__element--modifier`).
