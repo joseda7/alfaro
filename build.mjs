@@ -80,7 +80,7 @@ function renderPage({ CONFIG, productImage, I18N, format }, template, language, 
   const galleryChips = CONFIG.products
     .map(
       (product, i) => `
-      <button class="gallery__chip${i === 0 ? ' is-active' : ''}" type="button" data-product="${product.id}"
+      <button class="gallery__chip${i === 0 ? ' is-active' : ''}" type="button" data-product="${product.id}"${product.chipZoom ? ` style="--chip-zoom:${product.chipZoom}"` : ''}
         aria-pressed="${i === 0}" aria-label="${escapeHtml(product.name)}" title="${escapeHtml(product.name)}">
         <img src="${base}${productImage(product.id, CONFIG.defaultColor)}" width="1200" height="1125" alt="" decoding="async">
       </button>`,

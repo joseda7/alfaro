@@ -589,18 +589,23 @@ svg {
 
 /* Design chips: each design's photo zoomed ~3x onto the chest print, so the animal reads even at 40px.
    All mockups put the print in the same spot, so one focus point works for every design. */
+/* The row never gets wider than the photo: thumbnails shrink from --chip when they don't all fit */
 .gallery__chips {
   position: absolute;
   bottom: 14px;
   left: 50%;
   display: flex;
+  align-items: flex-start;
   gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
   transform: translateX(-50%);
 }
 
 .gallery__chip {
-  width: 52px;
-  height: 52px;
+  flex: 0 1 var(--chip, 52px);
+  min-width: 0;
+  aspect-ratio: 1;
   padding: 0;
   overflow: hidden;
   border: 2px solid #fff;
@@ -632,7 +637,7 @@ svg {
   height: 100%;
   object-fit: cover;
   object-position: 50% 48%;
-  transform: scale(3);
+  transform: scale(var(--chip-zoom, 3)); /* per design: CONFIG.products[].chipZoom */
   transform-origin: 50% 48%;
 }
 
@@ -1949,9 +1954,8 @@ a.dialog__credit:hover {
     bottom: 10px;
   }
 
-  .gallery__chip {
-    width: 44px;
-    height: 44px;
+  .gallery__chips {
+    --chip: 44px;
   }
 
   .picker {
@@ -2257,9 +2261,8 @@ a.dialog__credit:hover {
     gap: 6px;
   }
 
-  .gallery__chip {
-    width: 40px;
-    height: 40px;
+  .gallery__chips {
+    --chip: 40px;
   }
 
   .picker,

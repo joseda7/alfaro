@@ -81,6 +81,9 @@ export const CONFIG = {
     { id: 'halcon', name: 'Halcón' },
     { id: 'lobo', name: 'Lobo' },
     { id: 'mariposa', name: 'Mariposa' },
+    // chipZoom: how much the design thumbnail over the photo zooms into the print (default 3).
+    // This print is a thin column of text, so it's zoomed out to show all of it.
+    { id: 'entrenando_paz', name: 'Entrenando Paz', chipZoom: 2.4 },
   ],
 
   // Color ids must match the image file names. "swatch" is the dot shown in the picker.
